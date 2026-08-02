@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Razorpay Payment Portal | Neon DB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Razorpay Checkout SDK -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+      --card-bg: rgba(30, 41, 59, 0.7);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent: #10b981;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header h1 {
+      font-size: 2.25rem;
+      font-weight: 700;
+      background: linear-gradient(to right, #818cf8, #c084fc, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(99, 102, 241, 0.2);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      margin-bottom: 1rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+
+    @media (min-width: 768px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
+    }
+
+    .card h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .form-group input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 0.85rem 1.5rem;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .status-box {
+      margin-top: 1rem;
+      padding: 1rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      display: none;
+      word-break: break-all;
+    }
+
+    .status-box.success {
+      display: block;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #6ee7b7;
+    }
+
+    .status-box.error {
+      display: block;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+    }
+
+    .status-box.info {
+      display: block;
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      color: #a5b4fc;
+    }
+
+    .history-card {
+      margin-top: 2rem;
+      grid-column: 1 / -1;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .table-container {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.875rem;
+    }
+
+    th {
+      padding: 0.75rem 1rem;
+      background: rgba(15, 23, 42, 0.5);
+      color: var(--text-muted);
+      font-weight: 600;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .status-tag {
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    .status-tag.paid {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+    }
+
+    .status-tag.created {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+    }
+
+    .status-tag.failed {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <div class="badge">Express + Neon DB + Razorpay</div>
+      <h1>Razorpay Payment Portal</h1>
+      <p>Secure checkout and automatic transaction database persistence</p>
+    </header>
+
+    <div class="grid">
+      <!-- Payment Form Card -->
+      <div class="card">
+        <h2>💳 Checkout Form</h2>
+        <form id="paymentForm">
+          <div class="form-group">
+            <label for="userName">Full Name</label>
+            <input type="text" id="userName" placeholder="John Doe" value="John Doe" required>
+          </div>
+
+          <div class="form-group">
+            <label for="userEmail">Email Address</label>
+            <input type="email" id="userEmail" placeholder="john@example.com" value="john@example.com" required>
+          </div>
+
+          <div class="form-group">
+            <label for="userPhone">Phone Number</label>
+            <input type="tel" id="userPhone" placeholder="+91 9876543210" value="+91 9876543210">
+          </div>
+
+          <div class="form-group">
+            <label for="amount">Payment Amount (INR ₹)</label>
+            <input type="number" id="amount" placeholder="500" min="1" step="any" value="500" required>
+          </div>
+
+          <button type="submit" id="payBtn" class="btn">
+            <span>Pay Now</span>
+          </button>
+        </form>
+
+        <div id="statusBox" class="status-box"></div>
+      </div>
+
+      <!-- Quick Info / Architecture Card -->
+      <div class="card">
+        <h2>🚀 Integration Architecture</h2>
+        <div style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
+          <p style="margin-bottom: 1rem;">
+            This application demonstrates end-to-end Razorpay payment processing:
+          </p>
+          <ul style="padding-left: 1.25rem; margin-bottom: 1rem;">
+            <li><strong>Order Creation:</strong> Server generates Razorpay Order ID & inserts record in <code>Neon DB</code>.</li>
+            <li><strong>Razorpay Checkout:</strong> Modal handles card/UPI/netbanking details securely.</li>
+            <li><strong>Signature Verification:</strong> Server computes HMAC SHA256 signature to verify payment authenticity.</li>
+            <li><strong>DB Persistence:</strong> Updates payment status to <code>paid</code> in Neon PostgreSQL.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Transaction History Card -->
+      <div class="card history-card">
+        <div class="history-header">
+          <h2>📊 Database Payment Records</h2>
+          <button id="refreshBtn" class="btn" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.85rem;">Refresh DB Records</button>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>User</th>
+                <th>Email</th>
+                <th>Amount (₹)</th>
+                <th>Status</th>
+                <th>Payment ID</th>
+                <th>Created At</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody">
+              <tr>
+                <td colspan="7" style="text-align: center; color: var(--text-muted);">Loading payment records from Neon DB...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const paymentForm = document.getElementById('paymentForm');
+    const payBtn = document.getElementById('payBtn');
+    const statusBox = document.getElementById('statusBox');
+    const historyTableBody = document.getElementById('historyTableBody');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    function showStatus(msg, type = 'info') {
+      statusBox.className = `status-box ${type}`;
+      statusBox.innerHTML = msg;
+    }
+
+    async function fetchPaymentHistory() {
+      try {
+        const response = await fetch('/api/payment/history');
+        const data = await response.json();
+
+        if (data.success && data.payments) {
+          if (data.payments.length === 0) {
+            historyTableBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">No payment records found in Neon DB yet.</td></tr>`;
+            return;
+          }
+
+          historyTableBody.innerHTML = data.payments.map(p => `
+            <tr>
+              <td style="font-family: monospace;">${p.order_id}</td>
+              <td>${escapeHtml(p.user_name)}</td>
+              <td>${escapeHtml(p.user_email)}</td>
+              <td>₹${parseFloat(p.amount).toFixed(2)}</td>
+              <td><span class="status-tag ${p.status}">${p.status}</span></td>
+              <td style="font-family: monospace;">${p.payment_id || '-'}</td>
+              <td>${new Date(p.created_at).toLocaleString()}</td>
+            </tr>
+          `).join('');
+        }
+      } catch (err) {
+        console.error('Error fetching history:', err);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    paymentForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const name = document.getElementById('userName').value.trim();
+      const email = document.getElementById('userEmail').value.trim();
+      const phone = document.getElementById('userPhone').value.trim();
+      const amount = document.getElementById('amount').value;
+
+      payBtn.disabled = true;
+      payBtn.innerText = 'Creating Order...';
+      showStatus('Initializing payment order on server...', 'info');
+
+      try {
+        // Step 1: Create Order on Backend
+        const orderRes = await fetch('/api/payment/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, phone, amount }),
+        });
+
+        const orderData = await orderRes.json();
+
+        if (!orderData.success) {
+          throw new Error(orderData.message || 'Failed to create order');
+        }
+
+        const { order, key_id } = orderData;
+        showStatus(`Order created (${order.id}). Opening Razorpay Checkout...`, 'info');
+
+        // Step 2: Open Razorpay Checkout Modal
+        const options = {
+          key: key_id,
+          amount: order.amount,
+          currency: order.currency,
+          name: "Payment Portal",
+          description: "Transaction Payment",
+          order_id: order.id,
+          prefill: {
+            name: name,
+            email: email,
+            contact: phone,
+          },
+          theme: {
+            color: "#6366f1",
+          },
+          handler: async function (response) {
+            showStatus('Payment completed. Verifying signature on server...', 'info');
+            
+            // Step 3: Verify Payment on Backend
+            try {
+              const verifyRes = await fetch('/api/payment/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                }),
+              });
+
+              const verifyData = await verifyRes.json();
+
+              if (verifyData.success) {
+                showStatus(`<strong>✅ Payment Successful & Saved!</strong><br>Payment ID: ${response.razorpay_payment_id}<br>Order ID: ${response.razorpay_order_id}`, 'success');
+                fetchPaymentHistory();
+              } else {
+                showStatus(`❌ Payment verification failed: ${verifyData.message}`, 'error');
+              }
+            } catch (vErr) {
+              showStatus(`❌ Error verifying payment: ${vErr.message}`, 'error');
+            }
+          },
+          modal: {
+            ondismiss: function () {
+              payBtn.disabled = false;
+              payBtn.innerText = 'Pay Now';
+              showStatus('Payment window closed by user.', 'error');
+              fetchPaymentHistory();
+            }
+          }
+        };
+
+        const rzp = new Razorpay(options);
+        rzp.on('payment.failed', function (response) {
+          showStatus(`❌ Payment Failed: ${response.error.description}`, 'error');
+          fetchPaymentHistory();
+        });
+
+        rzp.open();
+
+      } catch (err) {
+        showStatus(`❌ Error: ${err.message}`, 'error');
+      } finally {
+        payBtn.disabled = false;
+        payBtn.innerText = 'Pay Now';
+      }
+    });
+
+    refreshBtn.addEventListener('click', fetchPaymentHistory);
+
+    // Initial fetch on page load
+    fetchPaymentHistory();
+  </script>
+</body>
+</html>
