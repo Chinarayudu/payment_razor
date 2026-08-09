@@ -24,7 +24,8 @@ pool.on('error', (err) => {
 async function initDb() {
   const client = await pool.connect();
   try {
-    const createTableQuery = `
+    // --- Existing payments table (order-based flow) ---
+    await client.query(`
       CREATE TABLE IF NOT EXISTS payments (
         id SERIAL PRIMARY KEY,
         order_id VARCHAR(255) UNIQUE NOT NULL,
@@ -39,9 +40,26 @@ async function initDb() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
-    `;
-    await client.query(createTableQuery);
-    console.log('Database initialized successfully: payments table ready.');
+    `);
+
+    // --- New payment_links table (Razorpay Payment Links API) ---
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS payment_links (
+        id SERIAL PRIMARY KEY,
+        link_id VARCHAR(255) UNIQUE NOT NULL,
+        phone VARCHAR(50) NOT NULL,
+        customer_name VARCHAR(255) NOT NULL,
+        plan_name VARCHAR(255) NOT NULL,
+        amount NUMERIC(10, 2) NOT NULL,
+        short_url TEXT,
+        status VARCHAR(50) NOT NULL DEFAULT 'created',
+        created_by VARCHAR(255),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    console.log('Database initialized successfully: payments & payment_links tables ready.');
   } catch (err) {
     console.error('Failed to initialize database schema:', err);
     throw err;
